@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Timetable · University Staff Management</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <div
+        id="appShell"
+        data-active="timetable"
+        data-title="Timetable Management"
+      ></div>
+
+      <main class="main">
+        <div class="page-header">
+          <div>
+            <h2>Weekly Timetable</h2>
+            <div class="sub">
+              Click any empty cell to add a session, or click an existing
+              session to view / edit.
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px">
+            <button class="btn btn-secondary">Export PDF</button>
+            <button class="btn btn-primary" onclick="openAddSession()">
+              + Add Session
+            </button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px; width: fit-content;">
+          <div class="tabs" id="programTabs">
+            <div class="tab active" data-prog="CS">CS</div>
+            <div class="tab" data-prog="IS">IS</div>
+            <button
+              class="filter-icon-btn"
+              onclick="toggleFilters()"
+              title="Toggle filters"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 -960 960 960"
+                fill="currentColor"
+              >
+                <path
+                  d="M200-160v-280h-80v-80h240v80h-80v280h-80Zm0-440v-200h80v200h-80Zm160 0v-80h80v-120h80v120h80v80H360Zm80 440v-360h80v360h-80Zm240 0v-120h-80v-80h240v80h-80v120h-80Zm0-280v-360h80v360h-80Z"
+                />
+              </svg>
+            </button>
+            <button
+              class="move-icon-btn"
+              id="moveBtn"
+              onclick="toggleMoveMode()"
+              title="Move session"
+            >
+              <svg width="18" height="18" viewBox="0 -960 960 960" fill="currentColor">
+                <path d="M320-240q-33 0-56.5-23.5T240-320v-80h80v80h480v-400H320v80h-80v-160q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Zm360-280-56-56 63-64H240v-80h287l-63-64 56-56 160 160-160 160Z"/>
+              </svg>
+            </button>
+            <button
+              class="confirm-move-btn"
+              id="confirmMoveBtn"
+              onclick="confirmMove()"
+              title="Confirm move"
+              style="display: none;"
+            >
+              Confirm
+            </button>
+            <button
+              class="cancel-move-btn"
+              id="cancelMoveBtn"
+              onclick="cancelMove()"
+              title="Cancel move"
+              style="display: none;"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+        <div class="filter-body" id="filterBody">
+          <div class="filter-bar">
+            <div class="filter-group">
+              <label>Filter by lecturer</label>
+              <select
+                class="select"
+                id="lecturerFilter"
+                onchange="applyTimetableFilter()"
+              >
+                <option value="all">All lecturers</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Filter by lecture hall</label>
+              <select
+                class="select"
+                id="venueFilter"
+                onchange="applyTimetableFilter()"
+              >
+                <option value="all">All lecture halls</option>
+              </select>
+            </div>
+            <button class="btn btn-secondary" onclick="clearTimetableFilters()">
+              Clear Filters
+            </button>
+          </div>
+        </div>
+
+        <div class="timetable-layout">
+          <div class="timetable-sidebar">
+            <div class="fs-toolbar">
+              <div class="fs-prog-tabs">
+                <button class="fs-tab active" data-prog="CS">CS</button>
+                <button class="fs-tab" data-prog="IS">IS</button>
+              </div>
+              <div class="fs-actions">
+                <button class="filter-icon-btn" onclick="toggleFilters()" title="Toggle filters">
+                  <svg width="16" height="16" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-160v-280h-80v-80h240v80h-80v280h-80Zm0-440v-200h80v200h-80Zm160 0v-80h80v-120h80v120h80v80H360Zm80 440v-360h80v360h-80Zm240 0v-120h-80v-80h240v80h-80v120h-80Zm0-280v-360h80v360h-80Z"/></svg>
+                </button>
+                <button class="move-icon-btn" id="moveBtnFs" onclick="toggleMoveMode()" title="Move session">
+                  <svg width="16" height="16" viewBox="0 -960 960 960" fill="currentColor"><path d="M320-240q-33 0-56.5-23.5T240-320v-80h80v80h480v-400H320v80h-80v-160q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Zm360-280-56-56 63-64H240v-80h287l-63-64 56-56 160 160-160 160Z"/></svg>
+                </button>
+                <button class="confirm-move-btn" id="confirmMoveBtnFs" onclick="confirmMove()" style="display:none">Confirm</button>
+                <button class="cancel-move-btn" id="cancelMoveBtnFs" onclick="cancelMove()" style="display:none">Cancel</button>
+              </div>
+            </div>
+            <div class="year-tabs" id="yearTabs">
+              <button class="year-tab active" data-year="1">Year 1</button>
+              <button class="year-tab" data-year="2">Year 2</button>
+              <button class="year-tab" data-year="3">Year 3</button>
+              <button class="year-tab" data-year="4">Year 4</button>
+            </div>
+          </div>
+
+          <div class="calendar" id="calendar">
+            <button
+              class="fullscreen-btn"
+              onclick="toggleTimetableFullscreen()"
+              title="Fullscreen"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 -960 960 960"
+                fill="currentColor"
+              >
+                <path
+                  d="M120-120v-200h80v120h120v80H120Zm520 0v-80h120v-120h80v200H640ZM120-640v-200h200v80H200v120h-80Zm640 0v-120H640v-80h200v200h-80Z"
+                />
+              </svg>
+            </button>
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </div>
+          <!-- Add / Edit session modal -->
+          <div
+            class="modal-overlay"
+            id="addModal"
+            onclick="if (event.target === this) closeAddSession();"
+          >
+            <div class="modal">
+              <div class="modal-header">
+                <h3 id="modalTitle">Add Timetable Session</h3>
+                <button class="icon-btn" onclick="closeAddSession()">✕</button>
+              </div>
+              <div class="modal-body">
+                <input type="hidden" id="editKey" value="" />
+                <div class="form-grid-2">
+                  <div class="form-group" style="grid-column: span 2">
+                    <label>Course</label>
+                    <select class="select" id="fCourse"></select>
+                  </div>
+                  <div class="form-group" style="grid-column: span 2">
+                    <label>Lecturer</label>
+                    <select class="select" id="fLecturer"></select>
+                  </div>
+                  <div class="form-group" style="grid-column: span 2">
+                    <label>Assistant Staff</label>
+                    <select class="select" id="fAssistant">
+                      <option value="">None</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Day</label>
+                    <select class="select" id="fDay">
+                      <option value="0">Monday</option>
+                      <option value="1">Tuesday</option>
+                      <option value="2">Wednesday</option>
+                      <option value="3">Thursday</option>
+                      <option value="4">Friday</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Session Type</label>
+                    <select class="select" id="fType">
+                      <option>Lecture</option>
+                      <option>Tutorial</option>
+                      <option>Lab</option>
+                      <option>Practical</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Color</label>
+                    <select class="select" id="fColor">
+                      <option value="1">Blue</option>
+                      <option value="2">Green</option>
+                      <option value="3">Amber</option>
+                      <option value="4">Purple</option>
+                      <option value="5">Coral</option>
+                      <option value="6">Teal</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Start Time</label>
+                    <select class="select" id="fStart">
+                      <option value="8">08:00</option>
+                      <option value="9">09:00</option>
+                      <option value="10">10:00</option>
+                      <option value="11">11:00</option>
+                      <option value="12">12:00</option>
+                      <option value="13">13:00</option>
+                      <option value="14">14:00</option>
+                      <option value="15">15:00</option>
+                      <option value="16">16:00</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>End Time</label>
+                    <select class="select" id="fEnd">
+                      <option value="9">09:00</option>
+                      <option value="10">10:00</option>
+                      <option value="11">11:00</option>
+                      <option value="12">12:00</option>
+                      <option value="13">13:00</option>
+                      <option value="14">14:00</option>
+                      <option value="15">15:00</option>
+                      <option value="16">16:00</option>
+                      <option value="17">17:00</option>
+                      <option value="18">18:00</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Venue</label>
+                    <input
+                      class="input"
+                      id="fVenue"
+                      placeholder="e.g. LH-A203"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label>Batch</label>
+                    <input
+                      class="input"
+                      id="fBatch"
+                      placeholder="e.g. CS-Y2-B1"
+                    />
+                  </div>
+                  <div class="form-group" style="grid-column: span 2">
+                    <label>Session Color</label>
+                    <select class="select" id="fColor">
+                      <option value="1">Blue</option>
+                      <option value="2">Green</option>
+                      <option value="3">Amber</option>
+                      <option value="4">Purple</option>
+                      <option value="5">Coral</option>
+                      <option value="6">Teal</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAddSession()">
+                  Cancel
+                </button>
+                <button class="btn btn-primary" onclick="saveSession()">
+                  Save Session
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- Slot details drawer -->
+          <div
+            class="drawer-overlay"
+            id="drawerOverlay"
+            onclick="closeDrawer()"
+          ></div>
+          <aside class="drawer" id="drawer">
+            <div class="drawer-header">
+              <h3>Session Details</h3>
+              <button class="icon-btn" onclick="closeDrawer()">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+            <div class="drawer-body" id="drawerBody"></div>
+            <div class="drawer-footer">
+              <button class="btn btn-secondary" onclick="closeDrawer()">
+                Close
+              </button>
+              <button
+                class="btn btn-danger"
+                id="drawerDeleteBtn"
+                onclick="deleteCurrentSession()"
+              >
+                Delete
+              </button>
+              <button
+                class="btn btn-primary"
+                id="drawerEditBtn"
+                onclick="editCurrentSession()"
+              >
+                Edit
+              </button>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/move.js"></script>
+    <script>
+      const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+      const HOURS = [];
+      for (let h = 8; h <= 18; h++) HOURS.push(h);
+      window.BREAKS = [{ start: 12, end: 13 }];
+
+      function isBreakHour(h) {
+        return window.BREAKS.some((b) => h >= b.start && h < b.end);
+      }
+
+      function overlapsBreak(start, end) {
+        return window.BREAKS.some((b) => start < b.end && end > b.start);
+      }
+
+      // ── Populate course dropdown from catalog ──────────────────────────────────
+      function populateLecturerSelect(courseCode) {
+        const sel = document.getElementById("fLecturer");
+        const currentValue = sel.value;
+        const assigned = window.getLecturersForCourse
+          ? window.getLecturersForCourse(courseCode)
+          : [];
+        const allLecturers = (window.LECTURER_DATA || []).map((l) => l.name);
+        const options = [...new Set([...(assigned || []), ...allLecturers])];
+
+        sel.innerHTML = "";
+        options.forEach((name) => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          sel.appendChild(opt);
+        });
+
+        if (options.includes(currentValue)) {
+          sel.value = currentValue;
+        } else if (options.length) {
+          sel.value = options[0];
+        }
+      }
+
+      function populateAssistantStaffSelect(courseCode) {
+        const sel = document.getElementById("fAssistant");
+        const currentValue = sel.value;
+        const assigned = window.getAssistantStaffForCourse
+          ? window.getAssistantStaffForCourse(courseCode)
+          : [];
+
+        sel.innerHTML =
+          '<option value="">None</option>' +
+          assigned
+            .map(
+              (item) => `
+      <option value="${item.name}">${item.name}</option>`,
+            )
+            .join("");
+
+        if (assigned.some((item) => item.name === currentValue)) {
+          sel.value = currentValue;
+        } else {
+          sel.value = "";
+        }
+      }
+
+      function populateCourseSelect() {
+        const sel = document.getElementById("fCourse");
+        sel.innerHTML = "";
+        (window.COURSES_CATALOG || []).forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.code;
+          opt.textContent = `${c.code} — ${c.name}`;
+          opt.dataset.name = c.name;
+          opt.dataset.color = colorForProg(c.prog, c.year);
+          sel.appendChild(opt);
+        });
+        populateSessionTypeOptions();
+      }
+
+      function populateSessionTypeOptions() {
+        const sel = document.getElementById("fType");
+        const courseSel = document.getElementById("fCourse");
+        const courseCode = courseSel.value;
+        const types = window.getCourseSessionTypes
+          ? window.getCourseSessionTypes(courseCode)
+          : ["Lecture", "Tutorial", "Lab", "Practical"];
+        const currentValue = sel.value;
+        sel.innerHTML = types
+          .map((type) => `<option value="${type}">${type}</option>`)
+          .join("");
+        if (types.includes(currentValue)) {
+          sel.value = currentValue;
+        } else {
+          sel.value = types[0] || "Lecture";
+        }
+      }
+
+      function colorForProg(prog, year) {
+        const map = {
+          "CS-Year 1": 1,
+          "CS-Year 2": 6,
+          "CS-Year 3": 3,
+          "CS-Year 4": 5,
+          "IS-Year 1": 4,
+          "IS-Year 2": 2,
+          "IS-Year 3": 3,
+          "IS-Year 4": 5,
+        };
+        return map[`${prog}-${year}`] || 1;
+      }
+
+      // ── Session data (mock) ────────────────────────────────────────────────────
+      let SESSIONS = {
+        "CS-1": [
+          {
+            day: 0,
+            start: 8,
+            end: 10,
+            code: "CS1010",
+            name: "Intro to Programming",
+            lecturer: "Dr. A. Perera",
+            venue: "LH-A101",
+            type: "Lecture",
+            batch: "CS-Y1-B1",
+            color: 1,
+          },
+          {
+            day: 0,
+            start: 13,
+            end: 15,
+            code: "MA1010",
+            name: "Discrete Mathematics",
+            lecturer: "Dr. R. Fonseka",
+            venue: "LH-A102",
+            type: "Tutorial",
+            batch: "CS-Y1",
+            color: 5,
+          },
+          {
+            day: 1,
+            start: 9,
+            end: 11,
+            code: "CS1020",
+            name: "Computer Systems",
+            lecturer: "Dr. N. Jayasinghe",
+            venue: "LAB-3",
+            type: "Lab",
+            batch: "CS-Y1-B2",
+            color: 3,
+          },
+          {
+            day: 2,
+            start: 13,
+            end: 15,
+            code: "CS1010",
+            name: "Intro to Programming",
+            lecturer: "Dr. A. Perera",
+            venue: "LAB-1",
+            type: "Lab",
+            batch: "CS-Y1-B1",
+            color: 1,
+          },
+          {
+            day: 3,
+            start: 10,
+            end: 12,
+            code: "EN1010",
+            name: "Technical English",
+            lecturer: "Mr. T. Wickrama",
+            venue: "LH-B201",
+            type: "Lecture",
+            batch: "CS-Y1",
+            color: 4,
+          },
+          {
+            day: 4,
+            start: 14,
+            end: 16,
+            code: "MA1010",
+            name: "Discrete Mathematics",
+            lecturer: "Dr. R. Fonseka",
+            venue: "LH-A102",
+            type: "Lecture",
+            batch: "CS-Y1",
+            color: 5,
+          },
+        ],
+        "CS-2": [
+          {
+            day: 0,
+            start: 9,
+            end: 11,
+            code: "CS2010",
+            name: "Data Structures",
+            lecturer: "Dr. K. Silva",
+            venue: "LH-A201",
+            type: "Lecture",
+            batch: "CS-Y2",
+            color: 2,
+          },
+          {
+            day: 1,
+            start: 13,
+            end: 16,
+            code: "CS2010",
+            name: "Data Structures Lab",
+            lecturer: "Dr. K. Silva",
+            venue: "LAB-2",
+            type: "Lab",
+            batch: "CS-Y2-B1",
+            color: 2,
+          },
+          {
+            day: 2,
+            start: 8,
+            end: 10,
+            code: "SE2010",
+            name: "Software Engineering",
+            lecturer: "Dr. M. Liyanage",
+            venue: "LH-A203",
+            type: "Lecture",
+            batch: "CS-Y2",
+            color: 6,
+          },
+          {
+            day: 3,
+            start: 13,
+            end: 15,
+            code: "CS2020",
+            name: "Algorithms",
+            lecturer: "Dr. A. Perera",
+            venue: "LH-A201",
+            type: "Lecture",
+            batch: "CS-Y2",
+            color: 1,
+          },
+          {
+            day: 4,
+            start: 10,
+            end: 12,
+            code: "DB2010",
+            name: "Database Systems",
+            lecturer: "Dr. P. Wijesinghe",
+            venue: "LH-A202",
+            type: "Lecture",
+            batch: "CS-Y2",
+            color: 4,
+          },
+        ],
+        "CS-3": [
+          {
+            day: 0,
+            start: 10,
+            end: 12,
+            code: "CS3010",
+            name: "Operating Systems",
+            lecturer: "Dr. R. Fernando",
+            venue: "LH-A301",
+            type: "Lecture",
+            batch: "CS-Y3",
+            color: 3,
+          },
+          {
+            day: 2,
+            start: 14,
+            end: 17,
+            code: "CS3020",
+            name: "Computer Networks Lab",
+            lecturer: "Dr. N. Jayasinghe",
+            venue: "LAB-4",
+            type: "Lab",
+            batch: "CS-Y3-B1",
+            color: 6,
+          },
+          {
+            day: 4,
+            start: 9,
+            end: 11,
+            code: "AI3010",
+            name: "Artificial Intelligence",
+            lecturer: "Dr. K. Silva",
+            venue: "LH-A301",
+            type: "Lecture",
+            batch: "CS-Y3",
+            color: 2,
+          },
+        ],
+        "CS-4": [
+          {
+            day: 1,
+            start: 9,
+            end: 11,
+            code: "CS4010",
+            name: "Final Year Project I",
+            lecturer: "Dr. M. Liyanage",
+            venue: "LH-A401",
+            type: "Lecture",
+            batch: "CS-Y4",
+            color: 5,
+          },
+          {
+            day: 3,
+            start: 13,
+            end: 15,
+            code: "CS4020",
+            name: "Cloud Computing",
+            lecturer: "Dr. P. Wijesinghe",
+            venue: "LH-A402",
+            type: "Lecture",
+            batch: "CS-Y4",
+            color: 4,
+          },
+        ],
+        "IS-1": [
+          {
+            day: 0,
+            start: 8,
+            end: 10,
+            code: "IS1010",
+            name: "Intro to Information Systems",
+            lecturer: "Dr. S. Bandara",
+            venue: "LH-B101",
+            type: "Lecture",
+            batch: "IS-Y1",
+            color: 4,
+          },
+          {
+            day: 2,
+            start: 8,
+            end: 10,
+            code: "BM1010",
+            name: "Business Management",
+            lecturer: "Mrs. L. Hewage",
+            venue: "LH-B102",
+            type: "Lecture",
+            batch: "IS-Y1",
+            color: 5,
+          },
+          {
+            day: 4,
+            start: 14,
+            end: 16,
+            code: "IS1020",
+            name: "Web Fundamentals",
+            lecturer: "Mr. D. Karunarathne",
+            venue: "LAB-5",
+            type: "Lab",
+            batch: "IS-Y1-B1",
+            color: 6,
+          },
+        ],
+        "IS-2": [
+          {
+            day: 1,
+            start: 9,
+            end: 11,
+            code: "IS2010",
+            name: "Systems Analysis",
+            lecturer: "Dr. S. Bandara",
+            venue: "LH-B201",
+            type: "Lecture",
+            batch: "IS-Y2",
+            color: 2,
+          },
+          {
+            day: 3,
+            start: 10,
+            end: 12,
+            code: "IS2020",
+            name: "Database Management",
+            lecturer: "Dr. P. Wijesinghe",
+            venue: "LH-B202",
+            type: "Tutorial",
+            batch: "IS-Y2",
+            color: 1,
+          },
+        ],
+        "IS-3": [
+          {
+            day: 0,
+            start: 13,
+            end: 15,
+            code: "IS3010",
+            name: "Enterprise Systems",
+            lecturer: "Mrs. L. Hewage",
+            venue: "LH-B301",
+            type: "Lecture",
+            batch: "IS-Y3",
+            color: 3,
+          },
+          {
+            day: 2,
+            start: 9,
+            end: 12,
+            code: "IS3020",
+            name: "Business Intelligence Lab",
+            lecturer: "Dr. S. Bandara",
+            venue: "LAB-6",
+            type: "Lab",
+            batch: "IS-Y3-B1",
+            color: 6,
+          },
+        ],
+        "IS-4": [
+          {
+            day: 4,
+            start: 8,
+            end: 10,
+            code: "IS4010",
+            name: "IS Strategy & Governance",
+            lecturer: "Mrs. L. Hewage",
+            venue: "LH-B401",
+            type: "Lecture",
+            batch: "IS-Y4",
+            color: 5,
+          },
+        ],
+      };
+
+      let currentProgram = "CS";
+      let currentYear = "1";
+      let activeSlot = null; // session currently shown in the drawer
+      let currentLecturerFilter = "all";
+      let currentVenueFilter = "all";
+
+      // ── Calendar render ────────────────────────────────────────────────────────
+      function renderCalendar() {
+        const grid = document.getElementById("calendarGrid");
+        let html = '<div class="calendar-header-cell" style="grid-column: 1;"></div>';
+        DAYS.forEach(
+          (d, i) => (html += `<div class="calendar-header-cell" style="grid-column: ${i + 2};">${d}</div>`),
+        );
+
+        const sessions = (
+          SESSIONS[`${currentProgram}-${currentYear}`] || []
+        ).filter((s) => {
+          const lecturerMatch =
+            currentLecturerFilter === "all" ||
+            s.lecturer === currentLecturerFilter;
+          const venueMatch =
+            currentVenueFilter === "all" || s.venue === currentVenueFilter;
+          return lecturerMatch && venueMatch;
+        });
+
+        if (!sessions.length) {
+          html +=
+            '<div class="calendar-cell" style="grid-column: span 6; padding: 24px; color: var(--text-muted);">No sessions match the current filters.</div>';
+          grid.innerHTML = html;
+          fitTimetableInFullscreen();
+          if (window.initMoveDrag) window.initMoveDrag();
+          return;
+        }
+
+        HOURS.forEach((h) => {
+          const isBreak = isBreakHour(h);
+          html += `<div class="calendar-time-cell${isBreak ? ' break-time' : ''}" style="grid-column: 1;">${isBreak ? '🍽️ ' : ''}${formatHour(h)}</div>`;
+          for (let day = 0; day < 5; day++) {
+            if (isBreak) {
+              html += `<div class="calendar-cell break-cell" style="grid-column: ${day + 2};"><span class="break-label">Rest</span></div>`;
+              continue;
+            }
+            const session = sessions.find(
+              (s) => s.day === day && s.start === h,
+            );
+            const spanned = sessions.find(
+              (s) => s.day === day && s.start < h && s.end > h,
+            ) || (window.isMoveMode && window.isMoveMode() && (window.getAvailableSlots ? window.getAvailableSlots() : []).find(
+              (a) => a.day === day && a.start < h && a.end > h,
+            ));
+            if (session) {
+              const span = session.end - session.start;
+              const sJson = JSON.stringify(session).replace(/'/g, "&apos;");
+              const typeLabel = session.type || "Lecture";
+              const isSelected = window.isMoveMode && window.isMoveMode() && window.getSelectedSession && window.getSelectedSession() &&
+                window.getSelectedSession().day === session.day &&
+                window.getSelectedSession().start === session.start &&
+                window.getSelectedSession().code === session.code;
+              html += `<div class="calendar-cell" style="grid-column: ${session.day + 2}; grid-row: span ${span}; padding: 4px;">
+            <div class="lecture-block color-${session.color}${isSelected ? ' is-selected' : ''}" data-session='${sJson}'>
+              <div class="type-badge">${typeLabel}</div>
+              <div class="code">${session.code}</div>
+              <div class="module">${session.name}</div>
+              <div class="meta">${session.lecturer}</div>
+            </div>
+          </div>`;
+            } else if (!spanned) {
+              const isAvail = window.isMoveMode && window.isMoveMode() && (window.getAvailableSlots ? window.getAvailableSlots() : []).some(
+                (a) => a.day === day && a.start === h,
+              );
+              if (isAvail) {
+                const slot = (window.getAvailableSlots ? window.getAvailableSlots() : []).find(
+                  (a) => a.day === day && a.start === h,
+                );
+                const span = slot.end - slot.start;
+                const isPending = window.getPendingTarget && window.getPendingTarget() &&
+                  window.getPendingTarget().day === day && window.getPendingTarget().start === slot.start;
+                html += `<div class="calendar-cell" style="grid-column: ${slot.day + 2}; grid-row: span ${span}; padding: 4px;">
+              <div class="drop-slot${isPending ? ' is-pending' : ''}" onclick='window.setPendingTarget&&window.setPendingTarget({day:${day},start:${slot.start},end:${slot.end}});window.confirmMove&&window.confirmMove()'>
+                <span class="drop-time">${formatHour(slot.start)} – ${formatHour(slot.end)}</span>
+              </div>
+            </div>`;
+              } else {
+                html += `<div class="calendar-cell empty-slot" style="grid-column: ${day + 2};" onclick="openAddForSlot(${day},${h})"></div>`;
+              }
+            }
+          }
+        });
+        grid.innerHTML = html;
+        fitTimetableInFullscreen();
+        if (window.initMoveDrag) window.initMoveDrag();
+      }
+
+      function formatHour(h) {
+        const am = h < 12 ? "AM" : "PM";
+        const hh = h % 12 === 0 ? 12 : h % 12;
+        return `${String(hh).padStart(2, "0")}:00 ${am}`;
+      }
+
+      // ── Drawer: view session ───────────────────────────────────────────────────
+      function openSlot(s) {
+        activeSlot = s;
+        const body = document.getElementById("drawerBody");
+        body.innerHTML = `
+      <div style="margin-bottom:16px;">
+        <span class="badge ${s.type.toLowerCase()}">${s.type}</span>
+      </div>
+      <div class="detail-row"><span class="lbl">Course Code</span><span class="val">${s.code}</span></div>
+      <div class="detail-row"><span class="lbl">Course Name</span><span class="val">${s.name}</span></div>
+      <div class="detail-row"><span class="lbl">Lecturer</span><span class="val">${s.lecturer}</span></div>
+      <div class="detail-row"><span class="lbl">Assistant Staff</span><span class="val">${s.assistantStaff || "—"}</span></div>
+      <div class="detail-row"><span class="lbl">Venue</span><span class="val">${s.venue}</span></div>
+      <div class="detail-row"><span class="lbl">Batch</span><span class="val">${s.batch}</span></div>
+      <div class="detail-row"><span class="lbl">Time</span><span class="val">${formatHour(s.start)} – ${formatHour(s.end)}</span></div>
+    `;
+        document.getElementById("drawer").classList.add("open");
+        document.getElementById("drawerOverlay").classList.add("open");
+      }
+
+      function closeDrawer() {
+        document.getElementById("drawer").classList.remove("open");
+        document.getElementById("drawerOverlay").classList.remove("open");
+        activeSlot = null;
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const modal = document.getElementById("addModal");
+          if (modal.classList.contains("open")) {
+            closeAddSession();
+            return;
+          }
+          const drawer = document.getElementById("drawer");
+          if (drawer.classList.contains("open")) {
+            closeDrawer();
+            return;
+          }
+          if (window.isMoveMode && window.isMoveMode()) {
+            window.cancelMove();
+          }
+        }
+      });
+
+      // Drawer → Edit button
+      function editCurrentSession() {
+        if (!activeSlot) return;
+        const slot = activeSlot;
+        closeDrawer();
+        openEditSession(slot);
+      }
+
+      // Drawer → Delete button
+      function deleteCurrentSession() {
+        if (!activeSlot) return;
+        const key = `${activeSlot.program || currentProgram}-${activeSlot.year || currentYear}`;
+        const list = SESSIONS[key] || [];
+        const idx = list.findIndex(
+          (s) =>
+            s.day === activeSlot.day &&
+            s.start === activeSlot.start &&
+            s.code === activeSlot.code,
+        );
+        if (idx >= 0) list.splice(idx, 1);
+        closeDrawer();
+        populateFilterOptions();
+        renderCalendar();
+        toast("Session deleted");
+      }
+
+      // ── Modal helpers ──────────────────────────────────────────────────────────
+      function populateFilterOptions() {
+        const lecturerSel = document.getElementById("lecturerFilter");
+        const venueSel = document.getElementById("venueFilter");
+        const lecturers = [
+          ...new Set((window.LECTURER_DATA || []).map((l) => l.name)),
+        ];
+        const venues = [
+          ...new Set(
+            Object.values(SESSIONS)
+              .flat()
+              .map((s) => s.venue)
+              .filter(Boolean),
+          ),
+        ];
+
+        lecturerSel.innerHTML =
+          '<option value="all">All lecturers</option>' +
+          lecturers.map((l) => `<option value="${l}">${l}</option>`).join("");
+        venueSel.innerHTML =
+          '<option value="all">All lecture halls</option>' +
+          venues.map((v) => `<option value="${v}">${v}</option>`).join("");
+        lecturerSel.value = currentLecturerFilter;
+        venueSel.value = currentVenueFilter;
+      }
+
+      function applyTimetableFilter() {
+        currentLecturerFilter = document.getElementById("lecturerFilter").value;
+        currentVenueFilter = document.getElementById("venueFilter").value;
+        renderCalendar();
+      }
+
+      function clearTimetableFilters() {
+        currentLecturerFilter = "all";
+        currentVenueFilter = "all";
+        populateFilterOptions();
+        renderCalendar();
+      }
+
+      let filtersOpen = false;
+      window.toggleFilters = function () {
+        filtersOpen = !filtersOpen;
+        document
+          .querySelector(".main")
+          .classList.toggle("filters-open", filtersOpen);
+      };
+
+      window.toggleTimetableFullscreen = function () {
+        const el = document.querySelector(".timetable-layout");
+        if (!document.fullscreenElement) {
+          el.requestFullscreen().catch(function () {});
+        } else {
+          userExitingFullscreen = true;
+          document.exitFullscreen();
+        }
+      };
+
+      function fitTimetableInFullscreen() {
+        const grid = document.getElementById("calendarGrid");
+        if (document.fullscreenElement) {
+          const calendar = document.getElementById("calendar");
+          const availHeight = calendar.clientHeight;
+          const header = grid.querySelector(".calendar-header-cell");
+          const headerHeight = header ? header.offsetHeight : 40;
+          const numHours = HOURS.length;
+          const rowHeight = Math.max(
+            36,
+            Math.floor((availHeight - headerHeight) / numHours),
+          );
+          grid.style.setProperty(
+            "--grid-rows",
+            "auto repeat(" + numHours + ", " + rowHeight + "px)",
+          );
+          grid.style.setProperty("--row-height", rowHeight + "px");
+        } else {
+          grid.style.removeProperty("--grid-rows");
+          grid.style.removeProperty("--row-height");
+        }
+      }
+
+      document.addEventListener("fullscreenchange", function () {
+        document
+          .querySelector(".timetable-layout")
+          .classList.toggle("is-fullscreen", !!document.fullscreenElement);
+        requestAnimationFrame(fitTimetableInFullscreen);
+      });
+
+      document.querySelector(".fs-prog-tabs").addEventListener("click", (e) => {
+        const tab = e.target.closest(".fs-tab");
+        if (!tab) return;
+        if (window.isMoveMode && window.isMoveMode()) window.cancelMove();
+        document.querySelectorAll(".fs-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        document.querySelectorAll("#programTabs .tab").forEach((t) => t.classList.remove("active"));
+        const normTab = document.querySelector(`#programTabs .tab[data-prog="${tab.dataset.prog}"]`);
+        if (normTab) normTab.classList.add("active");
+        currentProgram = tab.dataset.prog;
+        renderCalendar();
+      });
+
+      function openAddSession() {
+        document.getElementById("modalTitle").textContent =
+          "Add Timetable Session";
+        document.getElementById("editKey").value = "";
+        document.getElementById("fDay").value = "0";
+        document.getElementById("fStart").value = "8";
+        document.getElementById("fEnd").value = "10";
+        document.getElementById("fVenue").value = "";
+        document.getElementById("fBatch").value = "";
+        document.getElementById("fType").value = "Lecture";
+        document.getElementById("fColor").value = String(
+          window.getSuggestedSessionColor("Lecture"),
+        );
+        populateCourseSelect();
+        const courseCode = document.getElementById("fCourse").value;
+        populateLecturerSelect(courseCode);
+        populateAssistantStaffSelect(courseCode);
+        document.getElementById("addModal").classList.add("open");
+      }
+
+      // Called when user clicks an empty cell
+      function openAddForSlot(day, hour) {
+        openAddSession();
+        document.getElementById("fDay").value = String(day);
+        document.getElementById("fStart").value = String(hour);
+        // Auto-set end = start + 2 if available
+        const endOpt = document
+          .getElementById("fEnd")
+          .querySelector(`option[value="${hour + 2}"]`);
+        if (endOpt) document.getElementById("fEnd").value = String(hour + 2);
+        document.getElementById("modalTitle").textContent =
+          `Add Session — ${DAYS[day]}, ${formatHour(hour)}`;
+      }
+
+      // Called from Edit button in drawer
+      function openEditSession(s) {
+        document.getElementById("modalTitle").textContent = "Edit Session";
+        document.getElementById("editKey").value =
+          `${s.day}|${s.start}|${s.code}|${s.program || currentProgram}|${s.year || currentYear}`;
+        populateCourseSelect();
+        const courseSel = document.getElementById("fCourse");
+        for (const opt of courseSel.options) {
+          if (opt.value === s.code) {
+            opt.selected = true;
+            break;
+          }
+        }
+        populateSessionTypeOptions();
+        populateLecturerSelect(courseSel.value);
+        populateAssistantStaffSelect(courseSel.value);
+        document.getElementById("fLecturer").value = s.lecturer;
+        document.getElementById("fAssistant").value = s.assistantStaff || "";
+        document.getElementById("fDay").value = String(s.day);
+        document.getElementById("fType").value = s.type;
+        document.getElementById("fColor").value = String(
+          s.color || window.getSuggestedSessionColor(s.type),
+        );
+        document.getElementById("fStart").value = String(s.start);
+        document.getElementById("fEnd").value = String(s.end);
+        document.getElementById("fVenue").value = s.venue;
+        document.getElementById("fBatch").value = s.batch;
+        document.getElementById("addModal").classList.add("open");
+      }
+
+      function closeAddSession() {
+        document.getElementById("addModal").classList.remove("open");
+      }
+
+      // ── Save (add or edit) ─────────────────────────────────────────────────────
+      function saveSession() {
+        const sel = document.getElementById("fCourse");
+        const selOpt = sel.options[sel.selectedIndex];
+        const code = selOpt.value;
+        const name =
+          selOpt.dataset.name || selOpt.textContent.split(" — ")[1] || "";
+        const day = parseInt(document.getElementById("fDay").value, 10);
+        const startH = parseInt(document.getElementById("fStart").value, 10);
+        const endH = parseInt(document.getElementById("fEnd").value, 10);
+        const lecturer = document.getElementById("fLecturer").value;
+        const assistant = document.getElementById("fAssistant").value || "—";
+        const type = document.getElementById("fType").value;
+        const venue = document.getElementById("fVenue").value.trim() || "—";
+        const batch = document.getElementById("fBatch").value.trim() || "—";
+        const color =
+          parseInt(document.getElementById("fColor").value, 10) ||
+          window.getSuggestedSessionColor(type);
+
+        if (endH <= startH) {
+          toast("End time must be after start time");
+          return;
+        }
+        if (overlapsBreak(startH, endH)) {
+          toast("Sessions cannot overlap the rest period (12:00 PM – 1:00 PM)");
+          return;
+        }
+
+        const editK = document.getElementById("editKey").value;
+        const targetKey = editK
+          ? `${editK.split("|")[3] || currentProgram}-${editK.split("|")[4] || currentYear}`
+          : `${currentProgram}-${currentYear}`;
+        const list = SESSIONS[targetKey] || (SESSIONS[targetKey] = []);
+        const newSession = {
+          day,
+          start: startH,
+          end: endH,
+          code,
+          name,
+          lecturer,
+          assistantStaff: assistant,
+          venue,
+          type,
+          batch,
+          color,
+          program: targetKey.split("-")[0],
+          year: targetKey.split("-")[1],
+        };
+
+        if (editK) {
+          const [eDay, eStart, eCode] = editK.split("|");
+          const idx = list.findIndex(
+            (s) =>
+              s.day === parseInt(eDay) &&
+              s.start === parseInt(eStart) &&
+              s.code === eCode,
+          );
+          if (idx >= 0) {
+            list[idx] = newSession;
+          } else {
+            list.push(newSession);
+          }
+          toast("Session updated ✓");
+        } else {
+          list.push(newSession);
+          toast("Session added ✓");
+        }
+
+        closeAddSession();
+        populateFilterOptions();
+        renderCalendar();
+      }
+
+      document.getElementById("fCourse").addEventListener("change", () => {
+        const courseCode = document.getElementById("fCourse").value;
+        populateSessionTypeOptions();
+        populateLecturerSelect(courseCode);
+        populateAssistantStaffSelect(courseCode);
+      });
+
+      // ── Tab switching ──────────────────────────────────────────────────────────
+      document.getElementById("programTabs").addEventListener("click", (e) => {
+        if (e.target.classList.contains("tab")) {
+          if (window.isMoveMode && window.isMoveMode()) window.cancelMove();
+          document
+            .querySelectorAll("#programTabs .tab")
+            .forEach((t) => t.classList.remove("active"));
+          e.target.classList.add("active");
+          document.querySelectorAll(".fs-tab").forEach((t) => t.classList.remove("active"));
+          const fsTab = document.querySelector(`.fs-tab[data-prog="${e.target.dataset.prog}"]`);
+          if (fsTab) fsTab.classList.add("active");
+          currentProgram = e.target.dataset.prog;
+          renderCalendar();
+        }
+      });
+      document.getElementById("yearTabs").addEventListener("click", (e) => {
+        if (e.target.classList.contains("year-tab")) {
+          if (window.isMoveMode && window.isMoveMode()) window.cancelMove();
+          document
+            .querySelectorAll("#yearTabs .year-tab")
+            .forEach((t) => t.classList.remove("active"));
+          e.target.classList.add("active");
+          currentYear = e.target.dataset.year;
+          renderCalendar();
+        }
+      });
+
+      populateFilterOptions();
+      renderCalendar();
+    </script>
+  </body>
+</html>

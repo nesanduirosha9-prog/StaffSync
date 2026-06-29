@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Course Management · University Staff Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div class="app">
+  <div id="appShell" data-active="courses" data-title="Course Management"></div>
+
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <h2>Courses</h2>
+        <div class="sub">Manage all academic courses across programs and years.</div>
+      </div>
+      <button class="btn btn-primary" onclick="openCourseModal()">+ Add Course</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>All Courses</h3>
+        <input id="search" class="search-input" placeholder="Search courses…" oninput="renderRows()" />
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Course Code</th><th>Course Name</th><th>Credits</th>
+              <th>Year</th><th>Program</th><th>Session Types</th><th>Assistant Staff</th><th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeCourseModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Add Course</h3>
+      <button class="icon-btn" onclick="closeCourseModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid-2">
+        <div class="form-group"><label>Course Code</label><input class="input" id="fCode" placeholder="e.g. CS2010"/></div>
+        <div class="form-group"><label>Credits</label><input class="input" id="fCredits" type="number" min="1" max="6" value="3"/></div>
+        <div class="form-group" style="grid-column: span 2;"><label>Course Name</label><input class="input" id="fName" placeholder="e.g. Data Structures"/></div>
+        <div class="form-group"><label>Academic Year</label>
+          <select class="select" id="fYear"><option>Year 1</option><option>Year 2</option><option>Year 3</option><option>Year 4</option></select>
+        </div>
+        <div class="form-group"><label>Program</label>
+          <select class="select" id="fProg"><option>CS</option><option>IS</option></select>
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Session Types Supported</label>
+          <div class="course-checkbox-list" id="sessionTypeList"></div>
+          <div class="sub" style="margin-top:8px;">Choose the formats this subject can use when timetable slots are added.</div>
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Assistant Staff</label>
+          <div class="course-checkbox-list" id="assistantStaffList"></div>
+          <div class="sub" style="margin-top:8px;">Assign junior staff helpers that can support this course.</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeCourseModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCourse()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/shell.js"></script>
+<script>
+  let courses = window.COURSES_CATALOG || [];
+  let editIndex = -1;
+  const SESSION_TYPE_OPTIONS = ['Lecture','Tutorial','Lab','Practical'];
+
+  function buildSessionTypeList(preSelected) {
+    const wrap = document.getElementById('sessionTypeList');
+    const selected = preSelected && preSelected.length ? preSelected : ['Lecture'];
+    wrap.innerHTML = SESSION_TYPE_OPTIONS.map(type => `
+      <label class="course-checkbox-item">
+        <input type="checkbox" value="${type}" ${selected.includes(type) ? 'checked' : ''}>
+        <span>${type}</span>
+      </label>`).join('');
+  }
+
+  function buildAssistantStaffList(preSelected) {
+    const wrap = document.getElementById('assistantStaffList');
+    const selected = preSelected && preSelected.length ? preSelected : [];
+    const staff = window.JUNIOR_STAFF_DATA || [];
+    wrap.innerHTML = staff.map(item => `
+      <label class="course-checkbox-item">
+        <input type="checkbox" value="${item.name}" ${selected.includes(item.name) ? 'checked' : ''}>
+        <span>${item.name} <span style="color:var(--text-muted);font-size:11px;">(${item.code})</span></span>
+      </label>`).join('');
+  }
+
+  function getSelectedSessionTypes() {
+    return [...document.querySelectorAll('#sessionTypeList input:checked')].map(i => i.value);
+  }
+
+  function getSelectedAssistantStaff() {
+    return [...document.querySelectorAll('#assistantStaffList input:checked')].map(i => i.value);
+  }
+
+  function renderRows() {
+    const q = (document.getElementById('search').value || '').toLowerCase();
+    const rows = courses
+      .map((c, i) => ({ c, i }))
+      .filter(({ c }) => !q || c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
+      .map(({ c, i }) => `
+        <tr>
+          <td><strong>${c.code}</strong></td>
+          <td>${c.name}</td>
+          <td>${c.credits}</td>
+          <td>${c.year}</td>
+          <td><span class="badge">${c.prog}</span></td>
+          <td>${(c.sessionTypes && c.sessionTypes.length) ? c.sessionTypes.join(' · ') : 'Lecture'}</td>
+          <td>${(c.assistantStaff && c.assistantStaff.length) ? c.assistantStaff.join(' · ') : '—'}</td>
+          <td style="text-align:right;">
+            <div class="row-actions" style="justify-content:flex-end;">
+              <button class="btn btn-secondary btn-sm" onclick="editCourse(${i})">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteCourse(${i})">Delete</button>
+            </div>
+          </td>
+        </tr>`).join('');
+    document.getElementById('tbody').innerHTML = rows ||
+      `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">No courses found.</td></tr>`;
+  }
+  function openCourseModal() {
+    editIndex = -1;
+    document.getElementById('modalTitle').textContent = 'Add Course';
+    ['fCode','fName'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fCredits').value = 3;
+    buildSessionTypeList(['Lecture']);
+    buildAssistantStaffList([]);
+    document.getElementById('modal').classList.add('open');
+  }
+  function editCourse(i) {
+    editIndex = i; const c = courses[i];
+    document.getElementById('modalTitle').textContent = 'Edit Course';
+    document.getElementById('fCode').value = c.code;
+    document.getElementById('fName').value = c.name;
+    document.getElementById('fCredits').value = c.credits;
+    document.getElementById('fYear').value = c.year;
+    document.getElementById('fProg').value = c.prog;
+    buildSessionTypeList(c.sessionTypes || ['Lecture']);
+    buildAssistantStaffList(c.assistantStaff || []);
+    document.getElementById('modal').classList.add('open');
+  }
+  function deleteCourse(i) {
+    if (confirm('Delete course ' + courses[i].code + '?')) {
+      courses.splice(i, 1); renderRows(); toast('Course deleted');
+    }
+  }
+  function closeCourseModal() { document.getElementById('modal').classList.remove('open'); }
+  function saveCourse() {
+    const c = {
+      code: document.getElementById('fCode').value.trim(),
+      name: document.getElementById('fName').value.trim(),
+      credits: +document.getElementById('fCredits').value,
+      year: document.getElementById('fYear').value,
+      prog: document.getElementById('fProg').value,
+      sessionTypes: getSelectedSessionTypes(),
+      assistantStaff: getSelectedAssistantStaff(),
+    };
+    if (!c.code || !c.name) { toast('Code and name required'); return; }
+    if (editIndex >= 0) courses[editIndex] = c; else courses.push(c);
+    closeCourseModal(); renderRows();
+    toast(editIndex >= 0 ? 'Course updated ✓' : 'Course added ✓');
+  }
+  renderRows();
+</script>
+</body>
+</html>

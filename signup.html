@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign Up · University Staff Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div class="auth-wrap">
+  <aside class="auth-hero">
+    <div class="auth-hero-brand">
+      <div class="logo">U</div>
+      <div>University Staff Management</div>
+    </div>
+    <div class="auth-hero-body">
+      <h1>Create your staff account.</h1>
+      <p>Verify your university email, set a secure password, and optionally register a passkey for fast biometric sign-in.</p>
+    </div>
+    <div class="auth-hero-footer">Secure registration · OTP verification</div>
+  </aside>
+
+  <main class="auth-form-side">
+    <div class="auth-card">
+      <div class="step-pill" id="stepPill">Step 1 of 3 · Email</div>
+      <h2 id="stepTitle">Register your email</h2>
+      <p class="sub" id="stepSub">Enter your official university staff email to receive a verification code.</p>
+
+      <!-- Step 1 -->
+      <div id="step1">
+        <div class="form-group">
+          <label for="suEmail">Staff Email Address</label>
+          <input id="suEmail" class="input" type="email" placeholder="name@university.edu" />
+        </div>
+        <button class="btn btn-primary btn-block" onclick="sendOtp()">Send OTP</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="step2" class="hidden">
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:6px;">
+          We sent a 6-digit code to <strong id="emailEcho">your email</strong>.
+        </p>
+        <div class="otp-wrap" id="otpInputs">
+          <input maxlength="1" inputmode="numeric" /><input maxlength="1" inputmode="numeric" />
+          <input maxlength="1" inputmode="numeric" /><input maxlength="1" inputmode="numeric" />
+          <input maxlength="1" inputmode="numeric" /><input maxlength="1" inputmode="numeric" />
+        </div>
+        <button class="btn btn-primary btn-block" onclick="verifyOtp()">Verify OTP</button>
+        <button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="sendOtp()">Resend Code</button>
+      </div>
+
+      <!-- Step 3 -->
+      <div id="step3" class="hidden">
+        <div class="form-group">
+          <label>Create Password</label>
+          <input class="input" type="password" placeholder="At least 8 characters" />
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input class="input" type="password" placeholder="Re-enter password" />
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-block" onclick="registerPasskey()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+          Register Passkey
+        </button>
+        <label class="checkbox-row"><input type="checkbox" id="enablePk" /> Enable Passkey Login</label>
+
+        <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="completeReg()">Complete Registration</button>
+      </div>
+
+      <div class="auth-bottom">
+        <a href="index.html">← Back to Login</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  function setStep(n) {
+    [1,2,3].forEach(i => document.getElementById('step'+i).classList.toggle('hidden', i!==n));
+    const t = {
+      1: ['Step 1 of 3 · Email','Register your email','Enter your official university staff email to receive a verification code.'],
+      2: ['Step 2 of 3 · Verify','Enter verification code','Check your inbox for the 6-digit OTP.'],
+      3: ['Step 3 of 3 · Secure','Set up your password','Create a strong password and optionally enable passkey sign-in.'],
+    }[n];
+    document.getElementById('stepPill').textContent = t[0];
+    document.getElementById('stepTitle').textContent = t[1];
+    document.getElementById('stepSub').textContent = t[2];
+  }
+  function sendOtp() {
+    const e = document.getElementById('suEmail').value || 'your email';
+    document.getElementById('emailEcho').textContent = e;
+    toast('OTP sent ✓');
+    setStep(2);
+    setupOtp('otpInputs');
+  }
+  function verifyOtp() { toast('Email verified ✓'); setStep(3); }
+  function registerPasskey() {
+    simulatePasskey(() => document.getElementById('enablePk').checked = true);
+  }
+  function completeReg() {
+    toast('Account created! Redirecting…');
+    setTimeout(() => location.href = 'index.html', 900);
+  }
+</script>
+</body>
+</html>
